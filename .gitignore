@@ -1,0 +1,30 @@
+# Dependencies (reinstalled on server via npm install)
+node_modules/
+
+# Next.js build & static export outputs
+.next/
+out/
+
+# Local environment variables & secrets (set these in RepoHive Cloud instead)
+.env
+.env.local
+.env.*.local
+
+# TypeScript incremental build cache
+tsconfig.tsbuildinfo
+
+# OS / Editor junk
+.DS_Store
+Thumbs.db
+
+# Local binaries
+*.exe
+
+# Database backup - keep private
+activity_card_db_backup.sql
+
+# Local database files
+prisma/dev.db
+*.sqlite
+*.sqlite3
+*.db

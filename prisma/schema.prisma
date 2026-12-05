@@ -1,0 +1,153 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String          @id @default(cuid())
+  name               String
+  email              String          @unique
+  passwordHash       String          @default("")
+  role               String          @default("STUDENT") // STUDENT, OFFICER, ADMIN
+  avatar             String?         @db.Text
+  resetCodeHash       String?
+  resetCodeExpiry     DateTime?
+  resetCodeSentAt     DateTime?
+  createdAt           DateTime        @default(now())
+  
+  studentProfile     StudentProfile?
+  officerProfile     OfficerProfile?
+  attendancesScanned Attendance[]    @relation("ScannedBy")
+  feedbacks          EventFeedback[]
+  announcements      Announcement[]
+}
+
+model StudentProfile {
+  id            String       @id @default(cuid())
+  userId        String       @unique
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  studentNumber String       @unique
+  course        String
+  yearLevel     Int
+  section       String
+  qrToken       String       @unique @default(cuid())
+  attendances   Attendance[]
+}
+
+model OfficerProfile {
+  id         String   @id @default(cuid())
+  userId     String   @unique
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  position   String   // e.g. "SSC President", "Attendance Committee"
+  department String   // e.g. "Supreme Student Government"
+}
+
+model Event {
+  id              String       @id @default(cuid())
+  title           String
+  description     String?      @db.Text
+  venue           String
+  department      String?      // Optional: specific department/course (null = campus-wide)
+  academicTerm    String       @default("1st Sem 2026-2027")
+  eventDate       DateTime
+  startTime       String
+  endTime         String
+  isMandatory     Boolean      @default(true)
+  points          Int          @default(0)
+  fineAmount      Float        @default(0.0)
+  // UPCOMING = not yet open, ACTIVE = scan window open, DONE = completed (clearance printable), CANCELLED
+  status          String       @default("UPCOMING")
+  // Unique QR token for this event — students scan this to mark attendance
+  qrToken             String       @unique @default(cuid())
+  // Morning Session (AM)
+  scanOpenAt          DateTime?    // Morning Time-In Opens
+  scanCloseAt         DateTime?    // Morning Time-In Closes
+  timeOutOpenAt       DateTime?    // Morning Time-Out Opens
+  timeOutCloseAt      DateTime?    // Morning Time-Out Closes
+  // Afternoon Session (PM)
+  afternoonInOpenAt   DateTime?    // Afternoon Time-In Opens
+  afternoonInCloseAt  DateTime?    // Afternoon Time-In Closes
+  afternoonOutOpenAt  DateTime?    // Afternoon Time-Out Opens
+  afternoonOutCloseAt DateTime?    // Afternoon Time-Out Closes
+  deletedAt           DateTime?    // Soft-delete timestamp (null = active)
+  createdAt           DateTime     @default(now())
+
+  attendances     Attendance[]
+  feedbacks       EventFeedback[]
+}
+
+model Attendance {
+  id               String         @id @default(cuid())
+  eventId          String
+  event            Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  studentId        String
+  student          StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  scannedById      String?
+  scannedBy        User?          @relation("ScannedBy", fields: [scannedById], references: [id])
+  // Morning Session
+  timeIn           DateTime       @default(now()) // Morning Time-In
+  timeOut          DateTime?                      // Morning Time-Out
+  // Afternoon Session
+  afternoonTimeIn  DateTime?                      // Afternoon Time-In
+  afternoonTimeOut DateTime?                      // Afternoon Time-Out
+  remarks          String?        @default("Checked In via QR") @db.Text
+  // Legacy alias kept for API compatibility
+  checkedInAt      DateTime       @default(now())
+
+  @@unique([eventId, studentId])
+}
+
+model SystemSetting {
+  key       String   @id
+  value     String   @db.Text
+  updatedAt DateTime @updatedAt
+}
+
+model EventFeedback {
+  id          String   @id @default(cuid())
+  eventId     String
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        String   @default("SUGGESTION") // "SUGGESTION" or "COMPLAINT"
+  subject     String?
+  message     String   @db.Text
+  rating      Int?     // 1 to 5 stars
+  isAnonymous Boolean  @default(false)
+  status      String   @default("PENDING") // PENDING, REVIEWED, RESOLVED
+  adminNote   String?  @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([eventId])
+  @@index([userId])
+}
+
+model Announcement {
+  id          String   @id @default(cuid())
+  title       String
+  content     String   @db.Text
+  category    String   @default("GENERAL") // GENERAL, URGENT, EVENT, CLEARANCE
+  department  String?  // Optional: specific department/course (null = campus-wide)
+  eventId     String?
+  authorId    String
+  author      User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  isPinned    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([authorId])
+}
+
+model Program {
+  id          String   @id @default(cuid())
+  code        String   @unique // e.g. "BSIT", "BSBA", "BSED", "BEED", "BSHM"
+  name        String   // e.g. "Bachelor of Science in Information Technology"
+  department  String?  // e.g. "College of Computer Studies"
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}

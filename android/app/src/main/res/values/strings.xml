@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">TCC ActiPass</string>
+    <string name="title_activity_main">TCC ActiPass</string>
+    <string name="package_name">ph.edu.tcc.actipass</string>
+    <string name="custom_url_scheme">ph.edu.tcc.actipass</string>
+</resources>
